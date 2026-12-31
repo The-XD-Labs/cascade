@@ -35,11 +35,18 @@ runs:
         PROD: ${{ inputs.prod }}
       run: |
         set -o pipefail
+        if [ ! -f "$LOCKFILE" ]; then
+          echo "::warning::No lockfile at $LOCKFILE, so there is nothing to assess."
+          echo "## Cascade blast radius" > cascade-summary.md
+          echo "" >> cascade-summary.md
+          echo "No lockfile at \`$LOCKFILE\`. Nothing to assess." >> cascade-summary.md
+          exit 0
+        fi
         args=("$LOCKFILE" --min "$MIN" --json)
         if [ "$PROD" = "true" ]; then args+=(--prod); fi
-        node "$GITHUB_ACTION_PATH/src/cli.js" audit "${args[@]}" > cascade.json || true
+        node "$GITHUB_ACTION_PATH/src/cli.js" audit "${args[@]}" > cascade.json 2> cascade.err || true
         if [ ! -s cascade.json ]; then
-          echo "::error::Cascade produced no output. Is the lockfile present?"
+          echo "::error::Cascade produced no output. $(cat cascade.err)"
           exit 2
         fi
         node -e '
