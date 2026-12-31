@@ -73,7 +73,12 @@ async function cmdPackage(name, flags) {
 }
 
 async function cmdAudit(file, opts) {
-  const text = await readFile(path.resolve(file), 'utf8');
+  let text;
+  try {
+    text = await readFile(path.resolve(file), 'utf8');
+  } catch (err) {
+    throw new LockfileError(`Cannot read ${file}: ${err.code === 'ENOENT' ? 'no such file' : err.message}`);
+  }
   const min = opts.min;
   let last = 0;
   const report = await audit(text, path.basename(file), (done, total) => {
@@ -172,11 +177,13 @@ async function main(argv) {
     const a = argv[i];
     if (a === '--json' || a === '--prod' || a === '--force') flags.add(a.slice(2));
     else if (a === '--min') valued.set('min', argv[++i]);
+    else if (a === '--version') flags.add('version');
     else if (a === '-h' || a === '--help') return out(USAGE), 0;
     else args.push(a);
   }
 
   const [command, ...rest] = args;
+  if (!command && flags.has('version')) return out(`cascade 0.3.0`), 0;
   if (!command) return out(USAGE), 2;
 
   try {
@@ -188,7 +195,9 @@ async function main(argv) {
     if (command === 'version' || command === '-v') return out('cascade 0.3.0'), 0;
     return await cmdPackage(command, flags);
   } catch (err) {
-    out(red(err.message));
+    // With --json, stdout must stay parseable, so errors go to stderr as JSON.
+    if (flags.has('json')) process.stderr.write(`${JSON.stringify({ error: err.message })}\n`);
+    else out(red(err.message));
     return err instanceof LockfileError ? 2 : 1;
   }
 }

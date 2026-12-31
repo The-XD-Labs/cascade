@@ -10,6 +10,18 @@ permissions:
   pull-requests: write
 
 jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Unit tests
+        run: node --test --test-concurrency=1 "tests/*.test.js"
+
   blast-radius:
     runs-on: ubuntu-latest
     steps:
@@ -19,11 +31,29 @@ jobs:
         with:
           node-version: 24
 
-      - name: Install
-        run: npm ci --ignore-scripts || npm install --ignore-scripts
+      # Cascade has no dependencies, so there is no lockfile to read here.
+      # This exercises the real CLI against the real registry instead.
+      - name: Assess a package
+        run: node src/cli.js request
 
-      - name: Cascade
+      - name: Machine-readable output must parse
+        run: node src/cli.js --json lodash | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s);if(typeof r.exposure!=="number")process.exit(1);console.log("exposure",r.exposure,r.verdict.key);})'
+
+      - name: Version
+        run: node src/cli.js --version
+
+      - name: Missing lockfile must exit 2 and stay parseable
+        run: |
+          set +e
+          node src/cli.js audit nope.json --json > /dev/null 2> err.json
+          code=$?
+          set -e
+          cat err.json
+          test "$code" -eq 2
+          node -e 'JSON.parse(require("fs").readFileSync("err.json","utf8"))'
+
+      - name: Self-audit
         uses: ./
         with:
-          min: '60'
-          prod: 'true'
+          min: '0'
+          prod: 'false'

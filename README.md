@@ -149,7 +149,7 @@ Bands: **Sealed** 0–25, **Contained** 26–45, **Exposed** 46–70, **Wide ope
 npm test
 ```
 
-43 tests, zero dependencies. The scoring model, lockfile parser and watch diffing are pure and unit-tested against a fixed clock. The source layer is tested live, including a real degraded-source run proving exposure holds while confidence falls.
+52 tests, zero dependencies, including ten against the CLI contract itself (exit codes, JSON on stderr, parseable output). The scoring model, lockfile parser and watch diffing are pure and unit-tested against a fixed clock. The source layer is tested live, including a real degraded-source run proving exposure holds while confidence falls.
 
 ## Limits
 
