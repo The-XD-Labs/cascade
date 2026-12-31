@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cascade — blast radius for npm packages</title>
+<meta name="description" content="See how far a package's compromise would travel before you install it.">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="grid-bg" aria-hidden="true"></div>
+
+<header class="bar">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="0.75" y="0.75" width="22.5" height="22.5" rx="2.5" fill="none" stroke="currentColor" stroke-opacity="0.4"/><path d="M6 6 L18 18" stroke="currentColor" stroke-width="1.6"/><path d="M18 6 L6 18" stroke="var(--signal)" stroke-width="1.6"/><circle cx="12" cy="12" r="1.7" fill="var(--ink-0)"/></svg>
+    <span class="wordmark"><b>Cascade</b><i>blast radius</i></span>
+  </div>
+  <div class="bar-meta">
+    <span class="mono">PRD-03</span>
+    <span class="status status--live"><span class="dot"></span>Live sources</span>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="mono eyebrow">01 / Instrument</p>
+    <h1>How far does it travel<br>if it <i>goes bad?</i></h1>
+    <p class="lede">A package name in, a blast radius out. Reach, maintainer concentration, install-time execution, open advisories and the rest, scored from live public data before you run <code>npm install</code>.</p>
+
+    <form id="probe" class="probe" autocomplete="off">
+      <label class="sr" for="pkg">npm package name</label>
+      <span class="probe-prefix mono">npm</span>
+      <input id="pkg" name="pkg" type="text" placeholder="package or @scope/package" spellcheck="false" autocapitalize="off" required>
+      <button type="submit" id="go">Measure</button>
+    </form>
+    <p class="hint mono">Enter to measure · no account · nothing stored</p>
+
+    <div class="chips" id="chips">
+      <button class="chip" data-pkg="left-pad">left-pad</button>
+      <button class="chip" data-pkg="lodash">lodash</button>
+      <button class="chip" data-pkg="event-stream">event-stream</button>
+      <button class="chip" data-pkg="esbuild">esbuild</button>
+      <button class="chip" data-pkg="chalk">chalk</button>
+    </div>
+
+    <div class="audit-bar">
+      <span class="mono">Or audit a whole lockfile</span>
+      <label class="drop" id="drop">
+        <input id="lockfile" type="file" accept=".json,.lock,package-lock.json,yarn.lock" hidden>
+        <span class="mono">Choose package-lock.json</span>
+      </label>
+    </div>
+  </section>
+
+  <section id="auditStage" class="audit-stage" hidden aria-live="polite">
+    <div class="panel">
+      <div class="panel-bar">
+        <span class="mono">Tree readout</span>
+        <span class="mono" id="auditFile"></span>
+      </div>
+      <div class="audit-summary" id="auditSummary"></div>
+      <div class="panel-bar panel-bar--sub"><span class="mono">Widest first</span></div>
+      <div class="audit-table-wrap">
+        <table class="audit">
+          <thead><tr><th scope="col">Score</th><th scope="col">Band</th><th scope="col">Adv</th><th scope="col">Hook</th><th scope="col">Package</th><th scope="col">Why</th></tr></thead>
+          <tbody id="auditRows"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="audit-foot">
+      <span class="mono" id="auditProgress"></span>
+      <div class="actions actions--row">
+        <button id="auditJson" class="btn-ghost">Download JSON</button>
+        <button id="auditAgain" class="btn-ghost">Re-audit</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="stage" class="stage" hidden aria-live="polite">
+    <div class="panel">
+      <div class="panel-bar">
+        <span class="mono">Readout</span>
+        <span class="mono" id="target"></span>
+      </div>
+
+      <div class="readout">
+        <div class="gauge-wrap">
+          <svg class="gauge" viewBox="0 0 240 160" aria-hidden="true">
+            <path class="gauge-track" d="M 20 130 A 100 100 0 0 1 220 130" pathLength="100"/>
+            <path class="gauge-fill" id="arc" d="M 20 130 A 100 100 0 0 1 220 130" pathLength="100"/>
+          </svg>
+          <div class="gauge-centre">
+            <span class="score" id="score">–</span>
+            <span class="mono score-of">/ 100</span>
+          </div>
+        </div>
+        <div class="verdict">
+          <span class="band" id="band">–</span>
+          <p class="band-note" id="bandNote"></p>
+          <p class="verdict-line" id="verdict"></p>
+        </div>
+      </div>
+
+      <div class="panel-bar panel-bar--sub"><span class="mono">What drives it</span></div>
+      <ol class="drivers" id="drivers"></ol>
+
+      <div class="panel-bar panel-bar--sub"><span class="mono">Signal breakdown</span></div>
+      <table class="signals">
+        <thead><tr><th scope="col">Signal</th><th scope="col">Weight</th><th scope="col">Reading</th></tr></thead>
+        <tbody id="signals"></tbody>
+      </table>
+    </div>
+
+    <aside class="side">
+      <div class="panel panel--tight">
+        <div class="panel-bar"><span class="mono">Facts</span></div>
+        <dl class="facts" id="facts"></dl>
+      </div>
+      <div class="panel panel--tight" id="advPanel" hidden>
+        <div class="panel-bar"><span class="mono">Open advisories</span></div>
+        <ul class="advs" id="advs"></ul>
+      </div>
+      <div class="actions">
+        <button id="copy" class="btn-ghost">Copy link</button>
+        <button id="json" class="btn-ghost">Download JSON</button>
+        <button id="again" class="btn-ghost">Re-measure</button>
+      </div>
+      <p class="notice" id="notice" hidden></p>
+    </aside>
+  </section>
+
+  <section class="method">
+    <p class="mono eyebrow">02 / Method</p>
+    <div class="method-grid">
+      <div>
+        <h2>What is measured</h2>
+        <p>Nine signals, integer weights summing to 100: downstream reach, maintainer concentration, open advisories, install-time execution, transitive surface, publish staleness, release burst, build provenance and package age. Every weight is in the source and shown in the readout.</p>
+      </div>
+      <div>
+        <h2>What it is not</h2>
+        <p>Not a vulnerability scanner. Not a code review. It measures <i>reach</i>: the distance a compromise would travel through other people's dependency trees. A high score is not a bug, it is an exposure.</p>
+      </div>
+      <div>
+        <h2>Where it reads from</h2>
+        <p>deps.dev for the graph and dependents, the npm registry for maintainers and publish history, the npm downloads API for gravity, OSV for advisories. All public, all keyless. A failed source degrades its signal and says so.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span class="mono">Cascade 0.1 · XD Labs</span>
+  <span class="mono">Runs locally · no telemetry</span>
+</footer>
+
+<script src="app.js" type="module"></script>
+</body>
+</html>
