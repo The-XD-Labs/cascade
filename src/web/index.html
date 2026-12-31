@@ -63,7 +63,7 @@
       <div class="panel-bar panel-bar--sub"><span class="mono">Widest first</span></div>
       <div class="audit-table-wrap">
         <table class="audit">
-          <thead><tr><th scope="col">Score</th><th scope="col">Band</th><th scope="col">Adv</th><th scope="col">Hook</th><th scope="col">Package</th><th scope="col">Why</th></tr></thead>
+          <thead><tr><th scope="col">Expo</th><th scope="col">Imp</th><th scope="col">Like</th><th scope="col">Conf</th><th scope="col">Adv</th><th scope="col">Hook</th><th scope="col">Package</th><th scope="col">Why</th></tr></thead>
           <tbody id="auditRows"></tbody>
         </table>
       </div>
@@ -96,6 +96,13 @@
           </div>
         </div>
         <div class="verdict">
+          <span class="verdict-badge" id="verdictBadge">–</span>
+          <p class="verdict-note" id="verdictNote"></p>
+          <div class="axes">
+            <div class="axis"><span class="mono">Impact</span><span class="axis-bar"><span id="axisImpact"></span></span><b id="valImpact">–</b></div>
+            <div class="axis"><span class="mono">Likelihood</span><span class="axis-bar"><span id="axisLikelihood"></span></span><b id="valLikelihood">–</b></div>
+            <div class="axis"><span class="mono">Confidence</span><span class="axis-bar axis-bar--conf"><span id="axisConfidence"></span></span><b id="valConfidence">–</b></div>
+          </div>
           <span class="band" id="band">–</span>
           <p class="band-note" id="bandNote"></p>
           <p class="verdict-line" id="verdict"></p>

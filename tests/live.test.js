@@ -28,8 +28,11 @@ test('analyse produces a complete, scored report for a real package', live, asyn
 
   assert.equal(report.name, 'left-pad');
   assert.match(report.version, /^\d+\.\d+\.\d+/);
-  assert.ok(Number.isInteger(report.score) && report.score >= 0 && report.score <= 100);
+  assert.ok(Number.isInteger(report.exposure) && report.exposure >= 0 && report.exposure <= 100);
   assert.ok(report.band.key);
+  assert.ok(report.verdict.key);
+  assert.ok(report.impact >= 0 && report.likelihood >= 0);
+  assert.ok(report.confidence > 0 && report.confidence <= 100);
   assert.equal(report.signals.length, 9);
   assert.equal(report.drivers.length, 3);
   assert.ok(report.facts.dependentCount > 1000, 'dependents should be large for left-pad');
@@ -50,4 +53,21 @@ test('force bypasses the cache', live, async () => {
   await analyse('chalk');
   const forced = await analyse('chalk', { force: true });
   assert.equal(forced.cached, false);
+});
+
+test('a real degraded run reports lower confidence but the same exposure', live, async () => {
+  clearCache();
+  const full = await analyse('chalk', { force: true });
+  clearCache();
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (url, init) => (String(url).includes('api.osv.dev') ? Promise.reject(new Error('boom')) : realFetch(url, init));
+  try {
+    const degraded = await analyse('chalk', { force: true });
+    assert.equal(degraded.exposure, full.exposure, 'a missing source must not change exposure');
+    assert.ok(degraded.confidence < full.confidence);
+    assert.equal(degraded.failures.length, 1);
+  } finally {
+    globalThis.fetch = realFetch;
+    clearCache();
+  }
 });

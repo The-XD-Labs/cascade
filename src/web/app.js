@@ -56,15 +56,27 @@ function render(report) {
   stage.hidden = false;
 
   $('target').textContent = report.target;
-  $('score').textContent = String(report.score);
+  $('score').textContent = String(report.exposure);
   $('band').textContent = report.band.label;
   $('band').className = `band band--${report.band.key}`;
   $('bandNote').textContent = report.band.note;
 
+  $('verdictBadge').textContent = report.verdict.label;
+  $('verdictBadge').className = `verdict-badge verdict--${report.verdict.key}`;
+  $('verdictNote').textContent = report.verdict.note;
+
+  $('axisImpact').style.width = `${report.impact}%`;
+  $('axisLikelihood').style.width = `${report.likelihood}%`;
+  $('axisConfidence').style.width = `${report.confidence}%`;
+  $('valImpact').textContent = String(report.impact);
+  $('valLikelihood').textContent = String(report.likelihood);
+  $('valConfidence').textContent = `${report.confidence}%`;
+  $('valConfidence').parentElement.classList.toggle('axis--low', report.confidence < 80);
+
   const arc = $('arc');
   arc.setAttribute('class', `gauge-fill arc--${report.band.key}`);
   arc.style.strokeDasharray = `0 100`;
-  requestAnimationFrame(() => { arc.style.strokeDasharray = `${report.score} 100`; });
+  requestAnimationFrame(() => { arc.style.strokeDasharray = `${report.exposure} 100`; });
 
   const top = report.drivers[0];
   $('verdict').textContent = top
@@ -85,18 +97,18 @@ function render(report) {
 
   const signals = $('signals');
   signals.replaceChildren();
-  for (const s of [...report.signals].sort((a, b) => b.points - a.points)) {
+  for (const s of [...report.signals].sort((a, b) => b.value * b.weight - a.value * a.weight)) {
     const tr = document.createElement('tr');
     const name = document.createElement('td');
     const label = document.createElement('span');
     label.className = 'sig-name';
-    label.textContent = s.label;
+    label.textContent = `${s.axis === 'impact' ? 'impact' : 'likelihood'} · ${s.label}`;
     const note = document.createElement('span');
     note.className = 'sig-note';
     note.textContent = s.note;
     name.append(label, note, meter(s.value));
     const weight = document.createElement('td');
-    weight.textContent = `${Math.round(s.points)} / ${s.weight}`;
+    weight.textContent = `${Math.round(s.value * s.weight)} / ${s.weight}`;
     const reading = document.createElement('td');
     reading.textContent = `${Math.round(s.value * 100)}%`;
     tr.append(name, weight, reading);
@@ -262,6 +274,7 @@ function renderAudit(report) {
     ['sealed', `${report.counts.sealed} sealed`],
     ['plain', `${report.withAdvisories} with advisories`],
     ['plain', `${report.hookCount} with install hooks`],
+    ['plain', `${report.lowConfidence} low confidence`],
     ['plain', `mean ${report.mean}`],
   ];
   for (const [kind, text] of tallies) {
@@ -277,7 +290,20 @@ function renderAudit(report) {
 
     const score = document.createElement('td');
     score.className = 'num';
-    score.textContent = String(r.score);
+    score.textContent = String(r.exposure);
+
+    const imp = document.createElement('td');
+    imp.className = 'num dim';
+    imp.textContent = String(r.impact);
+
+    const like = document.createElement('td');
+    like.className = 'num dim';
+    like.textContent = String(r.likelihood);
+
+    const conf = document.createElement('td');
+    conf.className = 'num';
+    conf.textContent = `${r.confidence}%`;
+    if (r.confidence < 80) conf.classList.add('flag');
 
     const band = document.createElement('td');
     band.className = `band-cell band--${r.band.key}`;
@@ -310,7 +336,7 @@ function renderAudit(report) {
     why.className = 'why';
     why.textContent = auditReason(r);
 
-    tr.append(score, band, adv, hook, pkg, why);
+    tr.append(score, imp, like, conf, band, adv, hook, pkg, why);
     auditRows.append(tr);
   }
 

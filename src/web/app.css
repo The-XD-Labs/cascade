@@ -119,6 +119,18 @@ code{font-family:var(--mono); font-size:.86em; color:var(--text); background:var
 .band-note{margin:.8rem 0 0; color:var(--muted); max-width:34ch}
 .verdict-line{margin:.9rem 0 0; color:var(--text); font-size:.92rem; border-left:2px solid var(--line-strong); padding-left:.7rem}
 
+.verdict-badge{display:inline-block; font:500 .7rem/1 var(--mono); letter-spacing:.16em; text-transform:uppercase; padding:.45rem .7rem; border-radius:var(--radius-sm); border:1px solid currentColor}
+.verdict-note{margin:.6rem 0 0; font-size:.85rem; color:var(--muted); max-width:34ch}
+.verdict--proceed{color:var(--signal)} .verdict--proceed-with-caution{color:var(--steel)}
+.verdict--review{color:var(--amber)} .verdict--avoid{color:var(--danger)}
+.axes{display:grid; gap:.35rem; margin:1rem 0 .9rem}
+.axis{display:grid; grid-template-columns:6rem 1fr 2.2rem; align-items:center; gap:.5rem}
+.axis .mono{font-size:.6rem; color:var(--faint)}
+.axis b{font-family:var(--mono); font-size:.72rem; font-variant-numeric:tabular-nums; text-align:right; font-weight:500}
+.axis-bar{display:block; height:3px; background:var(--ink-3); border-radius:2px; overflow:hidden}
+.axis-bar span{display:block; height:100%; background:var(--muted-2); width:0; transition:width .5s ease}
+.axis-bar--conf span{background:var(--steel)}
+.axis--low b{color:var(--amber)}
 .band--sealed{color:var(--signal)} .band--contained{color:var(--steel)}
 .band--exposed{color:var(--amber)} .band--wide-open{color:var(--danger)}
 .arc--sealed{stroke:var(--signal)} .arc--contained{stroke:var(--steel)}
@@ -200,6 +212,7 @@ code{font-family:var(--mono); font-size:.86em; color:var(--text); background:var
 .audit tr:last-child td{border-bottom:0}
 .audit tbody tr:hover{background:var(--ink-2)}
 .audit .num{font-family:var(--mono); font-variant-numeric:tabular-nums; font-size:.8rem}
+.audit .dim{color:var(--faint)}
 .audit .pkg{font-family:var(--mono); font-size:.78rem; overflow-wrap:anywhere; min-width:11rem}
 .audit .pkg a{color:var(--text); text-decoration:none; border-bottom:1px solid var(--line-strong)}
 .audit .pkg a:hover{border-color:var(--signal)}

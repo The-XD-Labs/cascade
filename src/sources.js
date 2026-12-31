@@ -202,13 +202,19 @@ export async function analyse(rawName, { force = false } = {}) {
     created: timeMap.created ?? null,
   };
 
-  const scored = scoreRadius(facts, now);
+  // Any source that failed lowers confidence rather than silently reading as safe.
+  const scored = scoreRadius(facts, now, { degraded: failures.map((f) => f.source) });
 
   const report = {
     name,
     version,
     target: `${name}@${version}`,
-    score: scored.score,
+    exposure: scored.exposure,
+    impact: scored.impact,
+    likelihood: scored.likelihood,
+    confidence: scored.confidence,
+    verdict: scored.verdict,
+    degraded: scored.degraded,
     band: scored.band,
     signals: scored.signals,
     drivers: scored.drivers,

@@ -8,7 +8,7 @@ import { diff, readWatchlist, saveWatchlist, WatchError } from '../src/watch.js'
 const report = (over = {}) => ({
   version: '1.0.0',
   target: 'pkg@1.0.0',
-  score: 30,
+  exposure: 30,
   advisories: [],
   facts: { installHooks: [], deprecated: false },
   ...over,
@@ -17,7 +17,7 @@ const report = (over = {}) => ({
 const previous = (over = {}) => ({
   name: 'pkg',
   version: '1.0.0',
-  score: 30,
+  exposure: 30,
   advisoryIds: [],
   installHooks: [],
   deprecated: false,
@@ -57,11 +57,11 @@ test('an existing hook that stays put is not a reason', () => {
 
 test('deprecation and a large score jump are reasons', () => {
   assert.match(diff(previous(), report({ facts: { installHooks: [], deprecated: true } }))[0], /deprecated/);
-  assert.match(diff(previous(), report({ score: 45 }))[0], /radius up 30 → 45/);
+  assert.match(diff(previous(), report({ exposure: 45 }))[0], /exposure up 30 → 45/);
 });
 
 test('a small score drift is not a reason', () => {
-  assert.deepEqual(diff(previous(), report({ score: 37 })), []);
+  assert.deepEqual(diff(previous(), report({ exposure: 37 })), []);
 });
 
 test('watchlist round-trips through disk and survives a missing file', async () => {

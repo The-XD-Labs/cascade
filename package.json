@@ -1,13 +1,31 @@
 {
-  "name": "cascade",
-  "version": "0.2.0",
-  "private": true,
-  "description": "Blast-radius instrument for the npm supply chain.",
+  "name": "@xdlabs/cascade",
+  "version": "0.3.0",
+  "description": "Blast radius for npm packages: how far a compromise would travel before you install it.",
+  "keywords": ["security", "supply-chain", "dependencies", "npm", "blast-radius", "mcp", "audit"],
+  "license": "MIT",
+  "author": "XD Labs",
+  "homepage": "https://github.com/The-XD-Labs/cascade",
+  "repository": { "type": "git", "url": "git+https://github.com/The-XD-Labs/cascade.git" },
+  "bugs": { "url": "https://github.com/The-XD-Labs/cascade/issues" },
   "type": "module",
   "engines": { "node": ">=24" },
-  "bin": { "cascade": "src/cli.js" },
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./score": "./src/score.js",
+    "./audit": "./src/audit.js"
+  },
+  "bin": {
+    "cascade": "src/cli.js",
+    "cascade-mcp": "src/mcp.js"
+  },
+  "files": ["src", "README.md", "LICENSE", "SECURITY.md"],
   "scripts": {
     "start": "node src/server.js",
-    "test": "node --test --test-concurrency=1 \"tests/*.test.js\""
-  }
+    "mcp": "node src/mcp.js",
+    "test": "node --test --test-concurrency=1 \"tests/*.test.js\"",
+    "prepublishOnly": "node --test --test-concurrency=1 \"tests/*.test.js\""
+  },
+  "publishConfig": { "access": "public" }
 }

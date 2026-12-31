@@ -1,0 +1,80 @@
+name: Cascade blast radius
+description: Fail a build when a dependency's blast radius crosses a threshold.
+branding:
+  icon: radio
+  color: yellow
+author: XD Labs
+
+inputs:
+  lockfile:
+    description: Path to the lockfile to assess.
+    required: false
+    default: package-lock.json
+  min:
+    description: Exposure at or above which the step fails. 46 is the Exposed band.
+    required: false
+    default: '46'
+  prod:
+    description: Skip dev dependencies.
+    required: false
+    default: 'true'
+  comment:
+    description: Post the worst findings as a pull request comment.
+    required: false
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - name: Assess
+      id: assess
+      shell: bash
+      env:
+        LOCKFILE: ${{ inputs.lockfile }}
+        MIN: ${{ inputs.min }}
+        PROD: ${{ inputs.prod }}
+      run: |
+        set -o pipefail
+        args=("$LOCKFILE" --min "$MIN" --json)
+        if [ "$PROD" = "true" ]; then args+=(--prod); fi
+        node "$GITHUB_ACTION_PATH/src/cli.js" audit "${args[@]}" > cascade.json || true
+        if [ ! -s cascade.json ]; then
+          echo "::error::Cascade produced no output. Is the lockfile present?"
+          exit 2
+        fi
+        node -e '
+          const r = require("./cascade.json");
+          const lines = [];
+          for (const p of r.results.slice(0, 15)) {
+            lines.push(`${p.exposure}\t${p.band.label}\t${p.target}\t${p.advisories.length} adv\tconf ${p.confidence}%`);
+          }
+          console.log(`${r.scored} packages assessed, mean exposure ${r.mean}, ${r.counts["wide-open"]} wide open, ${r.counts.exposed} exposed`);
+          if (lines.length) console.log(lines.join("\n"));
+          require("fs").writeFileSync("cascade-summary.md", [
+            "## Cascade blast radius",
+            "",
+            `${r.scored} packages assessed · mean exposure ${r.mean} · ${r.counts["wide-open"]} wide open · ${r.counts.exposed} exposed`,
+            "",
+            "| Exposure | Band | Package | Advisories | Confidence |",
+            "| --- | --- | --- | --- | --- |",
+            ...r.results.slice(0, 15).map((p) => `| ${p.exposure} | ${p.band.label} | \`${p.target}\` | ${p.advisories.length} | ${p.confidence}% |`),
+            "",
+            "Exposure is reach multiplied by fragility. Confidence below 80% means a source was unreachable and the figure is a floor.",
+          ].join("\n"));
+          if (r.results.length) process.exit(1);
+        '
+
+    - name: Summarise
+      if: always()
+      shell: bash
+      run: |
+        if [ -f cascade-summary.md ]; then cat cascade-summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+    - name: Comment
+      if: always() && inputs.comment == 'true' && github.event.pull_request
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        if [ ! -f cascade-summary.md ]; then exit 0; fi
+        gh pr comment "${{ github.event.pull_request.number }}" --body-file cascade-summary.md || true

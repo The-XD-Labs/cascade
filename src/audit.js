@@ -78,14 +78,18 @@ async function gather(entry) {
     created: packument?.time?.created ?? null,
   };
 
-  const scored = scoreRadius(facts, Date.now());
+  const scored = scoreRadius(facts, Date.now(), { degraded: failures.map((f) => f.source) });
 
   return {
     name,
     version,
     target: `${name}@${version}`,
     dev: entry.dev,
-    score: scored.score,
+    exposure: scored.exposure,
+    impact: scored.impact,
+    likelihood: scored.likelihood,
+    confidence: scored.confidence,
+    verdict: scored.verdict,
     band: scored.band,
     drivers: scored.drivers.map((d) => ({ key: d.key, label: d.label, note: d.note })),
     advisories: vulns,
@@ -134,12 +138,13 @@ export async function audit(text, filename, onProgress) {
     onProgress?.(done, entries.length, result.target);
   });
 
-  const sorted = results.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+  const sorted = results.sort((a, b) => b.exposure - a.exposure || a.name.localeCompare(b.name));
   const counts = Object.fromEntries(BANDS.map((b) => [b.key, 0]));
   for (const r of results) counts[r.band.key] += 1;
 
   const withAdvisories = results.filter((r) => r.advisories.length).length;
   const hookCount = results.filter((r) => r.installHooks.length).length;
+  const lowConfidence = results.filter((r) => r.confidence < 80).length;
   const worst = sorted[0] ?? null;
 
   return {
@@ -151,8 +156,10 @@ export async function audit(text, filename, onProgress) {
     counts,
     withAdvisories,
     hookCount,
+    lowConfidence,
     worst,
-    mean: results.length ? Math.round(results.reduce((a, r) => a + r.score, 0) / results.length) : 0,
+    mean: results.length ? Math.round(results.reduce((a, r) => a + r.exposure, 0) / results.length) : 0,
+    meanConfidence: results.length ? Math.round(results.reduce((a, r) => a + r.confidence, 0) / results.length) : 100,
     results: sorted,
   };
 }
