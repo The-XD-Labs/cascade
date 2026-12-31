@@ -55,5 +55,5 @@ jobs:
       - name: Self-audit
         uses: ./
         with:
-          min: '0'
+          min: '46'
           prod: 'false'
