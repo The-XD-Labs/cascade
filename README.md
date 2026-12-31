@@ -100,7 +100,7 @@ cascade audit package-lock.json --min 46 --prod   # fail the build at Exposed
 ## GitHub Action
 
 ```yaml
-- uses: The-XD-Labs/cascade@master
+- uses: The-XD-Labs/cascade@main
   with:
     min: '60'    # fail at or above this exposure
     prod: 'true' # ignore dev dependencies
@@ -175,4 +175,4 @@ src/web/          instrument UI
 action.yml        GitHub Action
 ```
 
-MIT. See [SECURITY.md](./SECURITY.md) for the trust model.
+MIT. See [SECURITY.md](./SECURITY.md) for the trust model. Changes are in [CHANGELOG.md](./CHANGELOG.md).
